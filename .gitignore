@@ -1,0 +1,11 @@
+# Binary
+ai-cli
+
+# Distribution directory
+dist/
+
+# Test files
+*.test
+
+# Environment variables
+.env

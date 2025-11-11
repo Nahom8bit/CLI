@@ -1,0 +1,77 @@
+# .goreleaser.yaml
+version: 1
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: "ai-cli"
+    main: .
+    binary: ai-cli
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - format: tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: 'checksums.txt'
+
+snapshot:
+  name_template: "{{ .Tag }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+
+brews:
+  - name: ai-cli
+    tap:
+      owner: you
+      name: homebrew-tap
+    homepage: "https://github.com/you/ai-cli"
+    description: "AI CLI tool"
+    license: "MIT" # You should choose a license
+
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sig"
+    certificate: "${artifact}.pem"
+    args:
+      - "sign-blob"
+      - "--output-signature=${signature}"
+      - "--output-certificate=${certificate}"
+      - "${artifact}"
+    artifacts: all
+
+release:
+  github:
+    owner: you
+    name: ai-cli
+
+nfpms:
+  -
+    id: ai-cli-deb
+    package_name: ai-cli
+    vendor: you
+    homepage: "https://github.com/you/ai-cli"
+    maintainer: "you <your-email@example.com>"
+    description: "AI CLI tool"
+    license: MIT # You should choose a license
+    formats:
+      - deb
+    bindir: /usr/local/bin

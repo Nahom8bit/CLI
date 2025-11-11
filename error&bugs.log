@@ -1,0 +1,31 @@
+The tests for the 'internal/terminal' package are currently failing with the following issues:
+
+1.  **Data Race in `TestTerminal_StartPty`**:
+    - A data race is detected during the execution of the test. This is likely due to concurrent access to the 'Model' struct from the main test goroutine and the goroutines created by 'StartPty'.
+
+2.  **Timeout in `TestTerminal_StartPty`**:
+    - The test times out waiting for the command to exit. This could be a symptom of the data race or a separate issue with how the command's lifecycle is being managed in the test.
+
+3.  **`TestTerminal_ClearScreen` Failure**:
+    - The test fails because the viewport is not empty after sending a 'Ctrl+L' key message. The 'SetContent("")' call might not be immediately reflected in the 'View()' output without a proper 'Update' cycle.
+
+4.  **`TestTerminal_Scroll` Failure**:
+    - The test fails because the viewport's 'YOffset' is not updated as expected after sending 'Ctrl+U' and 'Ctrl+D' key messages. This is also likely due to the 'Update' cycle not being properly triggered in the test.
+
+---
+**Test Output:**
+```
+--- FAIL: TestTerminal_StartPty (2.00s)
+    terminal_test.go:41: timed out waiting for command to exit
+    testing.go:1490: race detected during execution of test
+--- FAIL: TestTerminal_ClearScreen (0.00s)
+    terminal_test.go:57: expected viewport to be empty, got 'some content
+        more content
+                                                                                                            '
+--- FAIL: TestTerminal_Scroll (0.00s)
+    terminal_test.go:78: expected YOffset to be 5, got 0
+FAIL
+FAIL    github.com/you/ai-cli/internal/terminal 2.017s
+FAIL
+make: *** [Makefile:13: test] Error 1
+```
